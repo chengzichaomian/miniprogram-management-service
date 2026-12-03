@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.zekun.server.mapper.VersionConfigMapper">
+    <insert id="batchInsertVersionConfig"
+            parameterType="com.zekun.server.bean.versionmanagement.config.VersionConfigBean">
+        insert into t_miniapp_version_config (
+        id,
+        config_name,
+        config_value,
+        mapp_version_id,
+        create_time
+        ) values
+        <foreach collection="versionConfigs" index="index" item="versionConfig" open="(" close=")" separator="),(">
+            #{versionConfig.id},
+            #{versionConfig.configName},
+            #{versionConfig.configValue},
+            #{versionConfig.mappVersionId},
+            #{versionConfig.createTime}
+        </foreach>
+    </insert>
+
+    <delete id="deleteConfigByVersionId" parameterType="java.lang.String">
+        delete from t_miniapp_version_config
+        where mapp_version_id = #{versionId}
+    </delete>
+
+    <select id="queryVersionConfig"
+            resultType="com.zekun.server.bean.versionmanagement.config.VersionConfigBean">
+        select *
+        from t_miniapp_version_config
+        where mapp_version_id = #{versionId}
+    </select>
+</mapper>

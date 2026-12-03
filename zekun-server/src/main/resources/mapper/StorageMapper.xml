@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+
+<mapper namespace="com.zekun.server.mapper.StorageInfoDao">
+    <insert id="insertStorageInfo" parameterType="com.zekun.server.service.storage.StorageInfo">
+        insert into t_miniapp_storage_info
+        (
+        mapp_storage_id,
+        mapp_object_key,
+        bucket_name,
+        object_url
+        )
+        values
+        <foreach collection="storageInfos" index="index" item="item" open="(" close=")" separator="),(">
+            #{item.mappStorageId},
+            #{item.mappObjectKey},
+            #{item.bucketName},
+            #{item.objectUrl}
+        </foreach>
+    </insert>
+
+    <update id="updateStorageInfo" parameterType="com.zekun.server.service.storage.StorageInfo">
+        update t_miniapp_storage_info
+        set mapp_object_key = #{storageInfo.mappObjectKey},
+            bucket_name = #{storageInfo.bucketName},
+            object_url = #{storageInfo.objectUrl}
+        where mapp_storage_id = #{storageInfo.mappStorageId}
+    </update>
+
+    <select id="queryById" resultType="com.zekun.server.service.storage.StorageInfo">
+        select * from t_miniapp_storage_info where mapp_storage_id = #{mappStorageId}
+    </select>
+
+    <select id="queryByIds" resultType="com.zekun.server.service.storage.StorageInfo">
+        select * from t_miniapp_storage_info
+        <where>
+            <if test="mappStorageIds != null and mappStorageIds.size() > 0">
+                mapp_storage_id in
+                <foreach item="mappStorageId" collection="mappStorageIds" open="(" close=")" separator=",">
+                    #{mappStorageId}
+                </foreach>
+            </if>
+        </where>
+    </select>
+
+    <delete id="deleteById" parameterType="java.lang.String">
+        delete from t_miniapp_storage_info
+        <where>
+            <if test="mappStorageIds != null and mappStorageIds.size() > 0">
+                mapp_storage_id in
+                <foreach item="item" collection="mappStorageIds" open="(" close=")" separator=",">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+    </delete>
+</mapper>

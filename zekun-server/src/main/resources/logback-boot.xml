@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration scan="true" scanPeriod="10 seconds">
+    <!-- 日志根目录与级别由 application.yml 注入 -->
+    <springProperty scope="context" name="logging.path" source="zekun.logging.path" defaultValue="./logs"/>
+    <springProperty scope="context" name="logging.level" source="zekun.logging.level" defaultValue="INFO"/>
+
+    <!-- 统一格式：时间|级别|线程|客户端IP|链路ID|序号|类名 消息 -->
+    <property name="ZEKUN_PATTERN"
+              value="%d{yyyy-MM-dd HH:mm:ss.SSS}|%level|%thread|%X{ClientIP}|%X{tid}|%X{Sequence}|%logger{36} %msg%n"/>
+
+    <appender name="STDOUT" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>${ZEKUN_PATTERN}</pattern>
+            <charset>UTF-8</charset>
+        </encoder>
+    </appender>
+
+    <!-- 接口日志：所有对外接口的进出流水 -->
+    <appender name="ZEKUN_FILE_INTERFACE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <filter class="ch.qos.logback.classic.filter.ThresholdFilter">
+            <level>${logging.level}</level>
+        </filter>
+        <file>${logging.path}/interface/zekun.interface.log</file>
+        <encoder>
+            <pattern>${ZEKUN_PATTERN}</pattern>
+            <charset>UTF-8</charset>
+        </encoder>
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <fileNamePattern>${logging.path}/interface/zekun-%d{yyyyMMdd}.log.%i</fileNamePattern>
+            <maxFileSize>10MB</maxFileSize>
+            <maxHistory>10</maxHistory>
+            <totalSizeCap>200MB</totalSizeCap>
+        </rollingPolicy>
+    </appender>
+
+    <!-- 安全日志：鉴权、验签、越权等安全事件 -->
+    <appender name="ZEKUN_FILE_SECURITY" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <filter class="ch.qos.logback.classic.filter.ThresholdFilter">
+            <level>${logging.level}</level>
+        </filter>
+        <file>${logging.path}/security/zekun.security.log</file>
+        <encoder>
+            <pattern>${ZEKUN_PATTERN}</pattern>
+            <charset>UTF-8</charset>
+        </encoder>
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <fileNamePattern>${logging.path}/security/zekun-%d{yyyyMMdd}.log.%i</fileNamePattern>
+            <maxFileSize>10MB</maxFileSize>
+            <maxHistory>10</maxHistory>
+            <totalSizeCap>200MB</totalSizeCap>
+        </rollingPolicy>
+    </appender>
+
+    <!-- 操作日志：增删改类操作的审计流水，供事后追溯 -->
+    <appender name="ZEKUN_FILE_OPERATION" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <filter class="ch.qos.logback.classic.filter.ThresholdFilter">
+            <level>${logging.level}</level>
+        </filter>
+        <file>${logging.path}/operation/zekun.operation.log</file>
+        <encoder>
+            <pattern>${ZEKUN_PATTERN}</pattern>
+            <charset>UTF-8</charset>
+        </encoder>
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <fileNamePattern>${logging.path}/operation/zekun-%d{yyyyMMdd}.log.%i</fileNamePattern>
+            <maxFileSize>10MB</maxFileSize>
+            <maxHistory>10</maxHistory>
+            <totalSizeCap>200MB</totalSizeCap>
+        </rollingPolicy>
+    </appender>
+
+    <logger name="com.zekun" additivity="false" level="INFO">
+        <appender-ref ref="STDOUT"/>
+        <appender-ref ref="ZEKUN_FILE_INTERFACE"/>
+    </logger>
+    <logger name="interface" additivity="false" level="${logging.level}">
+        <appender-ref ref="STDOUT"/>
+        <appender-ref ref="ZEKUN_FILE_INTERFACE"/>
+    </logger>
+    <logger name="operation" additivity="false" level="${logging.level}">
+        <appender-ref ref="STDOUT"/>
+        <appender-ref ref="ZEKUN_FILE_OPERATION"/>
+    </logger>
+    <logger name="security" additivity="false" level="${logging.level}">
+        <appender-ref ref="STDOUT"/>
+        <appender-ref ref="ZEKUN_FILE_SECURITY"/>
+    </logger>
+
+    <root level="${logging.level}">
+        <appender-ref ref="STDOUT"/>
+    </root>
+</configuration>

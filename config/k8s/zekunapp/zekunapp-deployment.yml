@@ -1,0 +1,93 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: zekunapp
+  name: zekunapp
+  namespace: zekun
+  annotations:
+    seccomp.security.alpha.kubernetes.io/pod: runtime/default
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: zekunapp
+  strategy:
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 1
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        app: zekunapp
+      annotations:
+        prometheus.io/port: "9990"
+        prometheus.io/scrape: "true"
+    spec:
+      securityContext:
+        fsGroup: 2290
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+          - labelSelector:
+              matchExpressions:
+              - key: app
+                operator: In
+                values:
+                - zekunapp
+            topologyKey: kubernetes.io/hostname
+      containers:
+      - name: zekunapp
+        image: zekun/euler_2sp10_app:${app 包的 tag}
+        args: ["app.jar"]
+        securityContext:
+          allowPrivilegeEscalation: false
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 8000
+          protocol: TCP
+        livenessProbe:
+          failureThreshold: 3
+          initialDelaySeconds: 120
+          periodSeconds: 10
+          successThreshold: 1
+          httpGet:
+            path: /zekun-cloud/api/healthcheck
+            port: 8000
+          timeoutSeconds: 5
+        readinessProbe:
+          failureThreshold: 3
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          successThreshold: 1
+          httpGet:
+            path: /zekun-cloud/api/healthcheck
+            port: 8000
+          timeoutSeconds: 5
+        resources:
+          limits:
+            cpu: 500m
+            memory: 500Mi
+          requests:
+            cpu: 500m
+            memory: 500Mi
+        volumeMounts:
+          - name: zekunappcm
+            mountPath: /data/config
+            readOnly: true
+          - name: zekunapptrust
+            mountPath: /data/config/certs
+            readOnly: true
+      imagePullSecrets:
+      - name: default-secret
+      volumes:
+        - name: zekunappcm
+          configMap:
+            name: zekunappcm
+        - name: zekunapptrust
+          secret:
+            secretName: zekunapptrust
+            defaultMode: 256
+      restartPolicy: Always
+      terminationGracePeriodSeconds: 30

@@ -1,0 +1,362 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.zekun.server.mapper.HostAppMapper">
+    <resultMap id="hostAppBundleInfo" type="com.zekun.server.bean.hostapp.HostAppInfo">
+        <id property="hostAppId" column="host_app_id"></id>
+        <result property="tenantId" column="tenant_id"></result>
+        <result property="hostAppName" column="host_app_name"></result>
+        <result property="enterpriseName" column="enterprise_name"></result>
+        <result property="status" column="status"></result>
+        <result property="statusTime" column="status_time"></result>
+        <result property="createTime" column="create_time"></result>
+        <result property="modifyTime" column="modify_time"></result>
+        <result property="hostAppDesc" column="host_app_desc"></result>
+        <result property="hostAppType" column="host_app_type"></result>
+        <association property="storageInfo" javaType="com.zekun.server.service.storage.StorageInfo">
+            <id property="mappStorageId" column="mappStorageId"></id>
+            <result property="mappObjectKey" column="mappObjectKey"></result>
+            <result property="bucketName" column="bucketName"></result>
+            <result property="objectUrl" column="objectUrl"></result>
+            <result property="createTime" column="createTime"></result>
+        </association>
+        <collection property="bundles" select="queryHostAppBundleListByHostAppIdLazy" column="host_app_id">
+        </collection>
+    </resultMap>
+
+    <insert id="insertHostApp" parameterType="com.zekun.server.bean.hostapp.HostAppBean">
+        insert into t_host_app
+        (host_app_id,
+         tenant_id,
+         site_id,
+         host_app_name,
+         status,
+         enterprise_name,
+         host_app_type,
+         host_app_storage_id,
+         host_app_desc,
+         status_time,
+         create_time,
+         modify_time)
+        values (#{hostApp.hostAppId},
+                #{hostApp.tenantId},
+                #{hostApp.siteId},
+                #{hostApp.hostAppName},
+                #{hostApp.status},
+                #{hostApp.enterpriseName},
+                #{hostApp.hostAppType},
+                #{hostApp.hostAppStorageId},
+                #{hostApp.hostAppDesc},
+                #{hostApp.statusTime},
+                #{hostApp.createTime},
+                #{hostApp.modifyTime})
+    </insert>
+
+    <select id="getHostAppCount" resultType="java.lang.Integer">
+        select count(host_app_id)
+        from t_host_app
+        where host_app_id = #{hostAppId}
+          and tenant_id = #{tenantId}
+    </select>
+
+    <select id="findById" resultType="com.zekun.server.bean.hostapp.HostAppBean">
+        select * from t_host_app app
+        left join t_host_association ass on app.host_app_id = ass.host_app_id
+        where 1 = 1
+        <if test="tenantId != null and tenantId != ''">
+            and ass.associated_tenant_id = #{tenantId}
+        </if>
+        <if test="hostAppIds != null and hostAppIds.size() > 0">
+            and app.host_app_id in
+            <foreach item="item" collection="hostAppIds" open="(" close=")" separator=",">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+
+    <update id="updateHostApp" parameterType="com.zekun.server.bean.hostapp.HostAppBean">
+        update t_host_app
+        set host_app_name=#{hostApp.hostAppName},
+            enterprise_name=#{hostApp.enterpriseName},
+            host_app_desc=#{hostApp.hostAppDesc},
+            host_app_type=#{hostApp.hostAppType},
+            status=#{hostApp.status},
+            status_time=#{hostApp.statusTime},
+            modify_time=#{hostApp.modifyTime},
+            site_id=#{hostApp.siteId}
+        where host_app_id = #{hostApp.hostAppId}
+    </update>
+
+    <select id="findByName" resultType="com.zekun.server.bean.hostapp.HostAppBean">
+        select host_app_id         as hostAppId,
+               tenant_id           as tenantId,
+               host_app_name       as hostAppName,
+               host_app_storage_id as hostAppStorageId,
+               host_app_desc       as hostAppDesc,
+               status              as status,
+               enterprise_name     as enterpriseName,
+               status_time         as statusTime,
+               create_time         as createTime,
+               modify_time         as modifyTime
+        from t_host_app
+        where host_app_name = #{hostAppName}
+    </select>
+
+    <select id="findByNameAndTenantId" resultMap="hostAppBundleInfo">
+        select t.*,
+        st.mapp_storage_id as mappStorageId,
+        st.mapp_object_key as mappObjectKey,
+        st.bucket_name as bucketName,
+        st.object_url as objectUrl,
+        st.create_time as createTime
+        from t_host_app t
+        left join t_miniapp_storage_info st
+        on t.host_app_storage_id = st.mapp_storage_id
+        where 1 = 1
+        <if test="hostAppName != null and hostAppName != ''">
+            and t.host_app_name like '%' #{hostAppName} '%'
+        </if>
+        <if test="tenantId != null and tenantId != ''">
+            and t.tenant_id = #{tenantId}
+        </if>
+        <if test="siteId != null and siteId != ''">
+            and t.site_id = #{siteId}
+        </if>
+        order by t.create_time desc
+    </select>
+
+    <select id="queryBundleCount" resultType="java.lang.Integer">
+        select count(1)
+        from t_host_bundle
+        where bundle_id = #{bundleId}
+        and platform = #{platform}
+        <if test="hostAppId != null and hostAppId != ''">
+            and host_app_id != #{hostAppId}
+        </if>
+    </select>
+
+    <select id="queryBundleByHostAppIdPlatform"
+            resultType="com.zekun.server.bean.hostapp.HostAppBundleInfo">
+        select *
+        from t_host_bundle
+        where host_app_id = #{hostAppId}
+          and platform = #{platform}
+    </select>
+
+    <select id="queryAppBundleByIdAndHostAppId"
+            resultType="com.zekun.server.bean.hostapp.HostAppBundleInfo">
+        select tb.id             as id,
+               tb.bundle_id      as bundleId,
+               tb.platform       as platform,
+               tb.third_party_id as thirdPartyId,
+               tb.host_app_id    as hostAppId,
+               tb.status         as status,
+               tb.status_time    as statusTime,
+               tb.create_time    as createTime,
+               tb.modify_time    as modifyTime
+        from t_host_bundle tb
+        where tb.id = #{id}
+          and tb.host_app_id = #{hostAppId}
+    </select>
+
+    <insert id="insetHostAppBundle" parameterType="com.zekun.server.bean.hostapp.HostAppBundleInfo">
+        insert into t_host_bundle
+        (id,
+         bundle_id,
+         platform,
+         host_app_id,
+         third_party_id,
+         status,
+         status_time,
+         create_time,
+         modify_time)
+        values (#{bundleInfo.id},
+                #{bundleInfo.bundleId},
+                #{bundleInfo.platform},
+                #{bundleInfo.hostAppId},
+                #{bundleInfo.thirdPartyId},
+                #{bundleInfo.status},
+                #{bundleInfo.statusTime},
+                #{bundleInfo.createTime},
+                #{bundleInfo.modifyTime})
+    </insert>
+
+    <update id="updateHostAppBundle" parameterType="com.zekun.server.bean.hostapp.HostAppBundleInfo">
+        update t_host_bundle
+        set
+        <if test="bundleInfo.bundleId != null and bundleInfo.bundleId != ''">
+            bundle_id=#{bundleInfo.bundleId},
+        </if>
+        <if test="bundleInfo.platform != null and bundleInfo.platform != ''">
+            platform=#{bundleInfo.platform},
+        </if>
+        <if test="bundleInfo.status != null and bundleInfo.status != ''">
+            status=#{bundleInfo.status},
+            status_time=#{bundleInfo.statusTime},
+        </if>
+        modify_time=#{bundleInfo.modifyTime}
+        where id=#{bundleInfo.id} and host_app_id = #{bundleInfo.hostAppId}
+    </update>
+
+    <select id="queryHostAppBundleListByHostAppIdLazy"
+            resultType="com.zekun.server.bean.hostapp.HostAppBundleInfo">
+        select tb.id             as id,
+               tb.bundle_id      as bundleId,
+               tb.platform       as platform,
+               tb.third_party_id as thirdPartyId,
+               tb.host_app_id    as hostAppId,
+               tb.status         as status,
+               tb.status_time    as statusTime,
+               tb.create_time    as createTime,
+               tb.modify_time    as modifyTime
+        from t_host_bundle tb
+        where tb.host_app_id = #{hostAppId}
+    </select>
+
+    <select id="queryHostAppBundleByThirdPartyId"
+            resultType="com.zekun.server.bean.hostapp.HostAppWithPlatform">
+        select thb.bundle_id      as bundleId,
+               thb.platform       as platform,
+               thb.host_app_id    as hostAppId,
+               tha.status         as hostAppStatus,
+               tha.host_app_name  as hostAppName
+        from t_host_app tha left join t_host_bundle thb
+        on tha.host_app_id = thb.host_app_id
+        where thb.third_party_id = #{thirdPartyId}
+          and thb.status = 'ENABLED'
+    </select>
+
+    <insert id="batchInsetHostAppAssociation"
+            parameterType="com.zekun.server.bean.hostapp.HostAppAssociationInfo">
+        insert into t_host_association (
+        id,
+        associated_tenant_id,
+        host_app_id,
+        create_time
+        ) values
+        <foreach collection="associationInfoList" index="index" item="associationInfo" open="(" close=")"
+                 separator="),(">
+            #{associationInfo.id},
+            #{associationInfo.tenantId},
+            #{associationInfo.hostAppId},
+            #{associationInfo.createTime}
+        </foreach>
+    </insert>
+
+    <delete id="deleteHostAppAssociation" parameterType="java.lang.String">
+        delete from t_host_association
+        where associated_tenant_id = #{tenantId}
+        <if test="hostAppIdList != null and hostAppIdList.size() > 0">
+            and host_app_id in
+            <foreach item="item" collection="hostAppIdList" open="(" close=")" separator=",">
+                #{item}
+            </foreach>
+        </if>
+    </delete>
+
+    <select id="queryAssociatedHosts" resultType="com.zekun.server.bean.hostapp.HostAppInfo"
+           >
+        select app.*
+        from t_host_app app inner join t_host_association ass
+        on app.host_app_id = ass.host_app_id
+        where ass.associated_tenant_id = #{tenantId}
+        <if test="hostAppName != null and hostAppName != ''">
+            and app.host_app_name like '%' #{hostAppName} '%'
+        </if>
+        order by app.create_time desc
+    </select>
+
+    <select id="queryHostAppBySiteId" resultType="com.zekun.server.bean.hostapp.HostAppBean">
+        select *
+        from t_host_app
+        where 1 = 1
+        <if test="siteId != null">
+            and site_id = #{siteId}
+        </if>
+        <if test="hostAppIds != null and hostAppIds.size() > 0">
+            and host_app_id in
+            <foreach item="item" collection="hostAppIds" open="(" close=")" separator=",">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+
+    <select id="querySiteInfo" resultType="String">
+        select tenant_id
+        from t_site_tenant
+        where site_id = #{siteId}
+    </select>
+
+    <select id="queryHostAppListBySiteId" resultType="com.zekun.server.bean.hostapp.HostAppBean">
+        select *
+        from t_host_app
+        where site_id = #{siteId}
+          and tenant_id = #{tenantId}
+    </select>
+
+    <delete id="deleteHostApp" parameterType="java.lang.String">
+        delete
+        from t_host_app
+        where host_app_id = #{hostAppId}
+    </delete>
+
+    <select id="countTestHostApp" resultType="java.lang.Integer">
+        select count(*)
+        from t_host_app
+        where host_app_type = 'TEST'
+        <if test="hostAppIdList != null and hostAppIdList.size() > 0">
+            and host_app_id in
+            <foreach item="item" collection="hostAppIdList" open="(" close=")" separator=",">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+
+    <select id="queryTestVersionByHost" resultType="String">
+        select test_version_id
+        from t_miniapp_host
+        where test_version_id != '' and test_version_id IS NOT NULL
+        <if test="hostAppId != null and hostAppId != ''">
+            and host_app_id = #{hostAppId}
+        </if>
+        <if test="mappIds != null and mappIds.size() > 0">
+            and mapp_id in
+            <foreach item="item" collection="mappIds" open="(" close=")" separator=",">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+
+    <select id="queryTrialVersionByHost" resultType="String">
+        select trial_version_id
+        from t_miniapp_host
+        where trial_version_id != '' and trial_version_id IS NOT NULL
+        <if test="hostAppId != null and hostAppId != ''">
+            and host_app_id = #{hostAppId}
+        </if>
+        <if test="mappIds != null and mappIds.size() > 0">
+            and mapp_id in
+            <foreach item="item" collection="mappIds" open="(" close=")" separator=",">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+
+    <select id="queryByHostAppIdAndTenantId" resultType="com.zekun.server.bean.hostapp.HostAppWithMappId">
+        select mapp_id
+        from t_miniapp_host
+        where tenant_id = #{tenantId}
+          and host_app_id = #{hostAppId}
+    </select>
+
+    <delete id="deleteHostBundle">
+        delete
+        from t_host_bundle
+        where host_app_id = #{hostAppId}
+    </delete>
+
+    <delete id="deleteMiniAppHost">
+        delete
+        from t_miniapp_host
+        where host_app_id = #{hostAppId}
+    </delete>
+</mapper>

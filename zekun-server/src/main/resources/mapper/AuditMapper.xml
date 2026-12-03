@@ -1,0 +1,186 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.zekun.server.mapper.AuditDao">
+    <select id="queryAuditAppList"
+            resultType="com.zekun.server.bean.auditmanagement.AuditAppListResponseEntry"
+           >
+        select
+        audit_t.mapp_application_id as mappApplicationId,
+        audit_t.mapp_version_id as mappVersionId,
+        account.user_name,
+        app.mapp_name,
+        app.mapp_id,
+        app.tenant_id,
+        version.version as auditVersion,
+        audit_t.approve_status,
+        version.version_desc as versionDesc,
+        version.modify_account_id as modifyAccountId,
+        audit_t.create_time,
+        audit_t.approve_version_desc,
+        audit_t.change_log,
+        audit_t.auto_release_flag
+        from (
+        (t_miniapp_audit_application audit_t
+        left join t_miniapp_version version
+        on audit_t.mapp_version_id = version.mapp_version_id
+        ) left join t_miniapp app
+        on version.mapp_id = app.mapp_id
+        ) left join t_account account
+        on audit_t.applicant_id = account.account_id
+        where
+        audit_t.approve_status = 'NEW'
+        and app.mapp_id in
+        <foreach item="item" collection="mappIdList" open="(" close=")" separator=",">
+            #{item}
+        </foreach>
+        <if test="request.userName != null and request.userName != ''">
+            and account.user_name like '%' #{request.userName} '%'
+        </if>
+        <if test="request.mappName != null and request.mappName != ''">
+            and app.mapp_name like '%' #{request.mappName} '%'
+        </if>
+        <if test="request.mappId != null and request.mappId != ''">
+            and app.mapp_id like '%' #{request.mappId} '%'
+        </if>
+        <if test="request.auditVersion != null and request.auditVersion != ''">
+            and version.version like '%' #{request.auditVersion} '%'
+        </if>
+        <if test="request.searchValue != null and request.searchValue != ''">
+            and (account.user_name like '%' #{request.searchValue} '%'
+            or app.mapp_name like '%' #{request.searchValue} '%'
+            or app.mapp_id like '%' #{request.searchValue} '%'
+            or version.version like '%' #{request.searchValue} '%')
+        </if>
+        <if test="request.timeSort == 'asc'">
+            order by audit_t.create_time asc
+        </if>
+        <if test="request.timeSort == null or request.timeSort == 'desc'">
+            order by audit_t.create_time desc
+        </if>
+    </select>
+    <select id="queryResource" resultType="com.zekun.server.service.storage.StorageInfo">
+        select st.*
+        from t_miniapp_audit_resource ar
+                 left join t_miniapp_storage_info st
+                           on ar.mapp_storage_id = st.mapp_storage_id
+        where ar.mapp_application_id = #{mappApplicationId}
+    </select>
+
+    <select id="queryResourceByAppIds" resultType="com.zekun.server.service.storage.StorageInfo">
+        select st.*
+        from t_miniapp_audit_resource ar
+        left join t_miniapp_storage_info st
+        on ar.mapp_storage_id = st.mapp_storage_id
+        <where>
+            ar.mapp_application_id in
+            <foreach item="item" collection="mappApplicationIds" open="(" close=")" separator=",">
+                #{item}
+            </foreach>
+        </where>
+    </select>
+
+    <select id="queryAuditRecordList"
+            resultType="com.zekun.server.bean.auditmanagement.RecordListResponse">
+        select mapp_name,
+        mapp_id,
+        tenant_id,
+        version,
+        pass_flag,
+        approve_opinion,
+        create_time
+        from t_his_miniapp_audit_application
+        where mapp_id in
+        <foreach item="item" collection="mappIdList" open="(" close=")" separator=",">
+            #{item}
+        </foreach>
+        <if test="request.mappName != null and request.mappName != ''">
+            and mapp_name like '%' #{request.mappName} '%'
+        </if>
+        <if test="request.mappId != null and request.mappId != ''">
+            and mapp_id like '%' #{request.mappId} '%'
+        </if>
+        <if test="request.version != null and request.version != ''">
+            and version like '%' #{request.version} '%'
+        </if>
+        <if test="request.searchValue != null and request.searchValue != ''">
+            and (mapp_name like '%' #{request.searchValue} '%'
+            or mapp_id like '%' #{request.searchValue} '%'
+            or version like '%' #{request.searchValue} '%')
+        </if>
+        order by create_time desc
+    </select>
+
+    <select id="queryAuditAppInfoByVersionId" resultType="com.zekun.server.bean.AuditApplicationInfo">
+        select * from t_miniapp_audit_application
+        where mapp_version_id = #{mappVersionId}
+    </select>
+
+    <select id="queryAuditAppInfoByApplicationId" resultType="com.zekun.server.bean.AuditApplicationInfo">
+        select * from t_miniapp_audit_application
+        where mapp_application_id = #{mappApplicationId}
+    </select>
+
+    <update id="auditAppResult" parameterType="com.zekun.server.bean.auditmanagement.AuditResultRequest">
+        update t_miniapp_audit_application
+        set approver_id=#{accountId},
+            pass_flag=#{updateParams.passFlag},
+            approve_opinion=#{updateParams.approveOpinion},
+            approve_time=#{approveTime},
+            approve_status=#{approveStatus}
+        where mapp_application_id=#{updateParams.mappApplicationId}
+    </update>
+
+    <insert id="insertHisAuditInfo" parameterType="com.zekun.server.bean.auditmanagement.HisAuditInfo">
+        insert into t_his_miniapp_audit_application
+        (his_id,
+            mapp_application_id,
+            applicant_id,
+            mapp_id,
+            mapp_name,
+            version,
+            tenant_id,
+            approve_version_desc,
+            change_log,
+            urgent_flag,
+            application_time,
+            approver_id,
+            pass_flag,
+            approve_opinion,
+            create_time
+        )
+        values (
+          #{hisAuditInfo.hisId},
+          #{hisAuditInfo.mappApplicationId},
+          #{hisAuditInfo.applicantId},
+          #{hisAuditInfo.mappId},
+          #{hisAuditInfo.mappName},
+          #{hisAuditInfo.version},
+          #{hisAuditInfo.tenantId},
+          #{hisAuditInfo.approveVersionDesc},
+          #{hisAuditInfo.changeLog},
+          #{hisAuditInfo.urgentFlag},
+          #{hisAuditInfo.applicationTime},
+          #{hisAuditInfo.approverId},
+          #{hisAuditInfo.passFlag},
+          #{hisAuditInfo.approveOpinion},
+          #{hisAuditInfo.createTime}
+        )
+    </insert>
+
+    <delete id="deleteAuditAppInfoByVersionId" parameterType="java.lang.String">
+        delete from t_miniapp_audit_application
+        where mapp_version_id=#{versionId}
+    </delete>
+
+    <select id="queryAuditPassedVersionIds" resultType="java.lang.String">
+        select aa.mapp_version_id
+        from t_miniapp_audit_application aa
+        left join t_miniapp_version v on aa.mapp_version_id = v.mapp_version_id
+        where aa.pass_flag = 'Y'
+        <if test="mappIdList != null and mappIdList.size() > 0">and mapp_id in
+            <foreach item="item" collection="mappIdList" open="(" close=")" separator=",">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+</mapper>

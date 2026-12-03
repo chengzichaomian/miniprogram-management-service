@@ -1,0 +1,27 @@
+server:
+  port: 8000
+  max-http-header-size: 8KB #规则2.2.7：限制http请求的消息主体和消息头的大小
+  tomcat:
+    max-http-form-post-size: 2MB
+    connectionTimeout: 20000 #规则2.2.8：禁止配置Tomcat的网络连接超时时间为0或-1
+  servlet:
+    session:
+      timeout: 10m #规则2.2.9：配置Tomcat的会话超时时间为10分钟
+      cookie:
+        http-only: true #规则2.2.12：启用context.xml文件的useHttpOnly参数，防止会话cookie被客户端脚本访问
+      tracking-modes: cookie #规则2.2.25：禁用URL中的JSESSIONID（云服务定制）
+
+spring:
+  application:
+    name: app # 项目名
+  main:
+    allow-bean-definition-overriding: true # 允许同名 bean 覆盖
+  jackson:
+    deserialization:
+      fail_on_unknown_properties: true #规则2.7.2：接口对带有多余请求参数请求拦截
+  messages:
+    basename: i18n/messages
+    encoding: UTF-8
+
+logging:
+  config: classpath:logback-boot.xml

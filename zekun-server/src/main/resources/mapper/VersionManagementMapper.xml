@@ -1,0 +1,483 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+  ~ Copyright (c) Zekun 2022-2024. All rights reserved.
+  -->
+
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.zekun.server.mapper.VersionManagementMapper">
+    <select id="queryMembersByTenantIdAndMappId" resultType="String">
+        select member_account_id
+        from t_miniapp_member
+        where tenant_id = #{tenantId}
+          and mapp_id = #{mappId}
+          and status = 'NORMAL'
+          and (member_role = 'DEV' or member_role = 'OWNER')
+    </select>
+    <select id="queryVersions" resultType="com.zekun.server.bean.versionmanagement.VersionInfo">
+        select ta.mapp_version_id,
+               ta.mapp_id,
+               ta.version_status,
+               ta.version,
+               ta.version_unique_flag,
+               ta.last_version_id,
+               ta.upload_account_id,
+               ta.online_date,
+               ta.offline_date,
+               ta.version_desc,
+               ta.offline_reason,
+               ta.create_time,
+               ta.modify_account_id,
+               ta.audit_s_date,
+               tc.mapp_name
+        from t_miniapp_version ta
+                 left join t_miniapp tc
+                           on tc.mapp_id = ta.mapp_id
+        where ta.tenant_id = #{tenantId}
+          and ta.mapp_id = #{mappId}
+        order by create_time desc
+    </select>
+    <select id="queryVersionsBatch" resultType="com.zekun.server.bean.versionmanagement.VersionInfo">
+        select
+        ta.mapp_version_id,
+        ta.mapp_id,
+        ta.version_status,
+        ta.version,
+        ta.version_unique_flag,
+        ta.last_version_id,
+        ta.upload_account_id,
+        ta.online_date,
+        ta.offline_date,
+        ta.version_desc,
+        ta.offline_reason,
+        ta.create_time,
+        ta.modify_account_id,
+        ta.audit_s_date,
+        tc.mapp_name
+        from t_miniapp_version ta
+        left join t_miniapp tc
+        on tc.mapp_id = ta.mapp_id
+        where ta.tenant_id = #{tenantId}
+        <if test="mappIds != null and mappIds.size() > 0">
+            and ta.mapp_id in
+            <foreach item="mappId" collection="mappIds" open="(" close=")" separator=",">
+                #{mappId}
+            </foreach>
+        </if>
+        order by create_time desc
+    </select>
+    <insert id="insertVersion" parameterType="com.zekun.server.bean.versionmanagement.VersionInfo">
+        insert into t_miniapp_version
+        (mapp_version_id,
+         mapp_id,
+         tenant_id,
+         version_status,
+         version,
+         create_time,
+         upload_account_id,
+         version_desc)
+        values (#{versionInfo.mappVersionId},
+                #{versionInfo.mappId},
+                #{versionInfo.tenantId},
+                #{versionInfo.versionStatus},
+                #{versionInfo.version},
+                #{versionInfo.createTime},
+                #{versionInfo.uploadAccountId},
+                #{versionInfo.versionDesc})
+    </insert>
+    <select id="queryVersion" resultType="com.zekun.server.bean.versionmanagement.VersionInfo">
+        select mapp_version_id,
+               mapp_id,
+               version_status,
+               version,
+               version_unique_flag,
+               last_version_id,
+               upload_account_id,
+               online_date,
+               offline_date,
+               version_desc,
+               offline_reason,
+               create_time,
+               modify_account_id
+        from t_miniapp_version
+        where tenant_id = #{tenantId}
+          and mapp_id = #{mappId}
+          and version = #{version} limit 1
+    </select>
+    <select id="queryAuditInfo" resultType="com.zekun.server.bean.versionmanagement.AuditVersion">
+        select
+        mapp_version_id,
+        approve_version_desc,
+        pass_flag,
+        approve_opinion,
+        approve_status
+        from t_miniapp_audit_application
+        <where>
+            <if test="versionIds != null and versionIds.size() > 0">
+                mapp_version_id in
+                <foreach item="item" collection="versionIds" open="(" close=")" separator=",">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+    </select>
+
+    <select id="queryOnlineVersions" resultType="com.zekun.server.bean.versionmanagement.OnlineVersion">
+        select
+        mapp_id,
+        mapp_version_id,
+        version
+        from
+        t_miniapp_version
+        where
+        version_status = 'RELEASE'
+        <if test="mappIds != null and mappIds.size() > 0">
+            and mapp_id in
+            <foreach item="mappId" collection="mappIds" open="(" close=")" separator=",">
+                #{mappId}
+            </foreach>
+        </if>
+    </select>
+
+    <select id="queryReleaseVersions" resultType="com.zekun.server.bean.versionmanagement.VersionInfo">
+        select
+        tm.mapp_id,
+        tm.mapp_version_id,
+        tm.version,
+        tm.version_status
+        from t_miniapp_version tm left join t_miniapp ap on tm.mapp_id = ap.mapp_id
+        where tm.version_status = 'RELEASE'
+        <if test="mappIds != null and mappIds.size() > 0">
+            and tm.mapp_id in
+            <foreach item="item" collection="mappIds" open="(" close=")" separator=",">
+                #{item}
+            </foreach>
+        </if>
+        order by ap.create_time desc
+    </select>
+
+    <select id="queryOnlineVersionByMappId"
+            resultType="com.zekun.server.bean.versionmanagement.OnlineVersion">
+        select mapp_id,
+               mapp_version_id,
+               version
+        from t_miniapp_version
+        where version_status = 'RELEASE'
+          and mapp_id = #{mappId}
+    </select>
+
+    <select id="queryOnlineVersionByMappIdList"
+            resultType="com.zekun.server.bean.versionmanagement.OnlineVersion">
+        select mapp_id,
+               mapp_version_id,
+               version
+        from t_miniapp_version
+        where version_status = 'RELEASE'
+        <if test="mappIds != null and mappIds.size() > 0">
+            and mapp_id in
+            <foreach item="item" collection="mappIds" open="(" close=")" separator=",">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+
+    <select id="queryVersionByVersionId" resultType="com.zekun.server.bean.versionmanagement.VersionInfo">
+        select *
+        from t_miniapp_version
+        where mapp_version_id = #{versionId}
+    </select>
+
+    <select id="queryVersionByVersionIdList" resultType="com.zekun.server.bean.versionmanagement.VersionInfo">
+        select *
+        from t_miniapp_version
+        where
+        <if test="versionIdList != null and versionIdList.size() > 0">
+            mapp_version_id in
+            <foreach item="item" collection="versionIdList" open="(" close=")" separator=",">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+    <select id="queryAuditVersionByMappId"
+            resultType="com.zekun.server.bean.versionmanagement.VersionInfo">
+        select *
+        from t_miniapp_version
+        where mapp_Id = #{mappId}
+          and version_status = 'AUDIT'
+    </select>
+    <insert id="insertAuditApplication" parameterType="com.zekun.server.bean.AuditApplicationInfo">
+        insert into t_miniapp_audit_application
+        (mapp_application_id, mapp_version_id, tenant_id, approve_version_desc, change_log, create_time, applicant_id,
+         approve_status, auto_release_flag)
+        values (#{auditApplicationInfo.mappApplicationId},
+                #{auditApplicationInfo.mappVersionId},
+                #{auditApplicationInfo.tenantId},
+                #{auditApplicationInfo.approveVersionDesc},
+                #{auditApplicationInfo.changeLog},
+                #{auditApplicationInfo.createTime},
+                #{auditApplicationInfo.applicantId},
+                #{auditApplicationInfo.approveStatus},
+                #{auditApplicationInfo.autoReleaseFlag})
+    </insert>
+    <insert id="insertAuditResource" parameterType="com.zekun.server.bean.versionmanagement.AuditResource">
+        insert into t_miniapp_audit_resource
+        (mapp_resource_id,
+        mapp_application_id,
+        mapp_version_id,
+        tenant_id,
+        resource_type,
+        mapp_storage_id,
+        create_time)
+        values
+        <foreach collection="auditResourceList" index="index" item="item" open="(" close=")" separator="),(">
+            #{item.mappResourceId},
+            #{item.mappApplicationId},
+            #{item.mappVersionId},
+            #{item.tenantId},
+            #{item.resourceType},
+            #{item.storageId},
+            #{item.createTime}
+        </foreach>
+    </insert>
+
+    <update id="updateVersion" parameterType="com.zekun.server.bean.versionmanagement.VersionInfo">
+        update t_miniapp_version
+        set version_status=#{versionInfo.versionStatus},
+            audit_s_date=#{versionInfo.auditSDate},
+            modify_date=#{versionInfo.modifyDate},
+            modify_account_id=#{versionInfo.modifyAccountId}
+        where mapp_version_id = #{versionInfo.mappVersionId}
+    </update>
+    <select id="getPkgVersionCount" resultType="java.lang.Integer">
+        select count(*)
+        from t_miniapp_version
+        where mapp_id = #{mappId}
+          and tenant_id = #{tenantId}
+          and version_status in ('DEVELOP', 'AUDIT', 'TRIAL')
+    </select>
+
+    <update id="releaseVersionById">
+        update t_miniapp_version
+        set version_status=#{versionOperateParam.versionStatus},
+            version_unique_flag=#{versionOperateParam.flag},
+            audit_e_date=#{versionOperateParam.modifyDate},
+            online_date=#{versionOperateParam.modifyDate},
+            modify_date=#{versionOperateParam.modifyDate},
+            modify_account_id=#{versionOperateParam.accountId},
+            last_version_id=#{lastVersionId},
+            offline_reason=#{versionOperateParam.offlineReason}
+        where mapp_version_id = #{versionOperateParam.versionId}
+    </update>
+
+    <update id="offReleasedVersion">
+        update t_miniapp_version
+        set version_status=#{versionOperateParam.versionStatus},
+            version_unique_flag=#{versionOperateParam.flag},
+            modify_date=#{versionOperateParam.modifyDate},
+            modify_account_id=#{versionOperateParam.accountId},
+            offline_date=#{versionOperateParam.modifyDate},
+            offline_reason=#{versionOperateParam.offlineReason}
+        where mapp_version_id = #{versionOperateParam.versionId}
+    </update>
+
+    <select id="getLastVersionId" resultType="java.lang.String">
+        select mapp_version_id
+        from t_miniapp_version
+        where mapp_id = #{mappId}
+          and tenant_id = #{tenantId}
+          and version_status = #{releaseStatus}
+    </select>
+
+    <update id="rollbackVesionById">
+        update t_miniapp_version
+        set version_status=#{versionStatus},
+            modify_date=#{returnTime},
+            modify_account_id=#{accountId}
+        where mapp_version_id = #{mappVersionId}
+    </update>
+
+    <update id="backToPreVersionById">
+        update t_miniapp_version
+        set version_status=#{versionOperateParam.versionStatus},
+            version_unique_flag=#{versionOperateParam.flag},
+            modify_date=#{versionOperateParam.modifyDate},
+            modify_account_id=#{versionOperateParam.accountId},
+            online_date=#{versionOperateParam.modifyDate},
+            revert_date=#{versionOperateParam.modifyDate},
+            offline_reason=#{versionOperateParam.offlineReason}
+        where mapp_version_id = #{versionOperateParam.versionId}
+    </update>
+
+    <select id="queryDevelopVersionCount" resultType="com.zekun.server.bean.versionmanagement.VersionInfo">
+        select *
+        from (t_miniapp_member member left join t_miniapp_version version on member.mapp_id = version.mapp_id)
+        where member.status = 'NORMAL'
+          and (member.member_role = 'OWNER' or member.member_role = 'DEV')
+          and member.member_account_id = #{accountId}
+          and member.tenant_id = #{tenantId}
+          and (version.version_status = 'DEVELOP' or version.version_status = 'TRIAL')
+          and version.mapp_version_id = #{mappVersionId}
+    </select>
+
+    <delete id="deleteDevelopVersionInfo">
+        delete tv, tc
+        from t_miniapp_version tv
+        left join t_miniapp_version_config tc
+        on tv.mapp_version_id = tc.mapp_version_id
+        where tv.mapp_version_id = #{mappVersionId}
+          and tv.version_status = 'DEVELOP'
+    </delete>
+
+    <delete id="deletePackageInfo">
+        delete
+        from t_miniapp_package
+        where mapp_version_id = #{mappVersionId}
+    </delete>
+
+    <insert id="insertHisVersion"
+            parameterType="com.zekun.server.bean.versionmanagement.InsertHisVersionParam">
+        insert into t_his_miniapp_version
+        (his_id,
+         tenant_id,
+         mapp_version_id,
+         src_version_status,
+         dst_version_status,
+         create_time)
+        values (#{insertHisVersionParam.hisId},
+                #{insertHisVersionParam.tenantId},
+                #{insertHisVersionParam.mappVersionId},
+                #{insertHisVersionParam.srcVersionStatus},
+                #{insertHisVersionParam.dstVersionStatus},
+                #{insertHisVersionParam.createTime})
+    </insert>
+    <select id="queryAuditApplication" resultType="com.zekun.server.bean.AuditApplicationInfo">
+        select *
+        from t_miniapp_audit_application
+        where mapp_version_id = #{mappVersionId}
+          and tenant_id = #{tenantId}
+    </select>
+    <select id="queryAuditApplicationList" resultType="com.zekun.server.bean.AuditApplicationInfo">
+        select *
+        from t_miniapp_audit_application
+        where tenant_id = #{tenantId}
+        <if test="mappVersionIds != null and mappVersionIds.size() > 0">
+            and mapp_version_id in
+            <foreach item="mappVersionId" collection="mappVersionIds" open="(" close=")" separator=",">
+                #{mappVersionId}
+            </foreach>
+        </if>
+    </select>
+    <delete id="deleteAuditApplicationByAppId">
+        delete
+        from t_miniapp_audit_application
+        where mapp_application_id = #{mappApplicationId}
+    </delete>
+    <delete id="deleteAuditApplicationByAppIds">
+        delete from t_miniapp_audit_application
+        where 1 = 1
+        <if test="mappApplicationIds != null and mappApplicationIds.size() > 0">
+            and mapp_application_id in
+            <foreach item="mappApplicationId" collection="mappApplicationIds" open="(" close=")" separator=",">
+                #{mappApplicationId}
+            </foreach>
+        </if>
+    </delete>
+    <delete id="deleteAuditResource">
+        delete
+        from t_miniapp_audit_resource
+        where mapp_application_id = #{mappApplicationId}
+    </delete>
+    <select id="queryTrialVersion" resultType="com.zekun.server.bean.versionmanagement.VersionInfo">
+        select *
+        from t_miniapp_version
+        where mapp_id = #{mappId}
+          and tenant_id = #{tenantId}
+          and version_status = 'TRIAL'
+    </select>
+    <update id="updateTrialVersion">
+        update t_miniapp_version
+        set version_status = #{versionInfo.versionStatus},
+        modify_date = #{versionInfo.modifyDate},
+        modify_account_id = #{versionInfo.modifyAccountId},
+        <if test="versionInfo.versionStatus == 'TRIAL'">
+            trial_s_date = #{versionInfo.trialSDate},
+            trial_e_date = #{versionInfo.trialEDate}
+        </if>
+        <if test="versionInfo.versionStatus != 'TRIAL'">
+            trial_e_date = #{versionInfo.modifyDate}
+        </if>
+        where mapp_version_id = #{versionInfo.mappVersionId}
+    </update>
+    <select id="queryTrialVersionById"
+            resultType="String">
+        select mapp_version_id
+        from t_miniapp_version
+        where mapp_id = #{mappId}
+          and version = #{version}
+          and version_status in ('TRIAL', 'AUDIT')
+    </select>
+
+    <select id="queryTrialByMappAndHostApp" resultType="String">
+        select tv.mapp_version_id
+        from t_miniapp_host th left join t_miniapp_version tv on th.mapp_id = tv.mapp_id
+        where th.mapp_id = #{mappId}
+        and th.host_app_id = #{hostAppId}
+        and tv.mapp_version_id = th.trial_version_id
+        and tv.version_status = 'TRIAL'
+        <if test="version != null and version != ''">
+          and tv.version = #{version}
+        </if>
+    </select>
+
+    <select id="queryTestVersion" resultType="com.zekun.server.bean.versionmanagement.VersionInfo">
+        select *
+        from t_miniapp_version
+        where mapp_id = #{mappId}
+          and tenant_id = #{tenantId}
+          and version_status = 'TEST'
+    </select>
+
+    <update id="updateTestVersion">
+        update t_miniapp_version
+        set version_status = #{versionInfo.versionStatus},
+        modify_date = #{versionInfo.modifyDate},
+        modify_account_id = #{versionInfo.modifyAccountId},
+        <if test="versionInfo.versionStatus == 'TEST'">
+            test_s_date = #{versionInfo.testSDate},
+            test_e_date = #{versionInfo.testEDate}
+        </if>
+        <if test="versionInfo.versionStatus != 'TEST'">
+            test_e_date = #{versionInfo.modifyDate}
+        </if>
+        where mapp_version_id = #{versionInfo.mappVersionId}
+    </update>
+
+    <select id="queryMappByVersionIds" resultType="com.zekun.server.bean.MiniAppInfo">
+        select
+        tm.mapp_id,
+        tm.tenant_id,
+        tm.owner_account_id,
+        tm.mapp_name,
+        tm.mapp_slogan,
+        tm.mapp_desc,
+        tm.mapp_storage_id,
+        tm.service_region_type,
+        tm.mini_sdk_version_id,
+        tm.suspend_service,
+        tm.suspend_service_date,
+        tm.status,
+        tm.status_time,
+        tm.create_time,
+        tm.modify_time,
+        tm.release_status,
+        tm.endpoint,
+        tm.mapp_average_ratings
+        from t_miniapp tm left join t_miniapp_version tv on tm.mapp_id = tv.mapp_id
+        where 1 = 1
+        <if test="mappVersionIds != null and mappVersionIds.size() > 0">
+            and tv.mapp_version_id in
+            <foreach item="item" collection="mappVersionIds" open="(" close=")" separator=",">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+</mapper>

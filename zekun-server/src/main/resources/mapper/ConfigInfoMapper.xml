@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.zekun.server.mapper.ConfigInfoMapper">
+    <select id="getConfigInfoByName" resultType="com.zekun.server.bean.ConfigInfoBean">
+        select
+            config_name,
+            config_value,
+            is_encrypted,
+            description,
+            create_time,
+            modify_time
+        from t_config_info
+        where config_name = #{configName}
+    </select>
+    <insert id="insertConfigInfo" parameterType="com.zekun.server.bean.ConfigInfoBean">
+        insert into t_config_info
+        (config_name, config_value, is_encrypted, description, create_time, modify_time)
+        values (
+                   #{configInfo.configName},
+                   #{configInfo.configValue},
+                   #{configInfo.isEncrypted},
+                   #{configInfo.description},
+                   #{configInfo.createTime},
+                   #{configInfo.modifyTime}
+               )
+    </insert>
+    <update id="updateConfigInfo" parameterType="com.zekun.server.bean.ConfigInfoBean">
+        update t_config_info
+        set config_value = #{configInfo.configValue},
+        modify_time = #{configInfo.modifyTime}
+        where config_name = #{configInfo.configName}
+    </update>
+</mapper>

@@ -1,0 +1,245 @@
+html,
+body {
+  padding: 0;
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+}
+#app {
+  font-family: Avenir, Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  height: 100%;
+}
+.main {
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+}
+.content-collapse {
+  left: 64px !important;
+}
+.miniProgram-box {
+  position: absolute;
+  height: 100%;
+  left: 250px;
+  right: 0;
+  top: 0px;
+  bottom: 0;
+  transition: left 0.3s ease-in-out;
+  background: #ffffff;
+}
+.miniProgram-box.no-sidebar {
+  left: 0px;
+}
+.miniProgram-content {
+  width: auto;
+  height: 100%;
+  overflow-y: auto;
+  box-sizing: border-box;
+  opacity: 1;
+  background-color: #f0f1f3;
+}
+.container {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+.content-box {
+  padding: 0px 20px 0 20px;
+  margin: 0 auto;
+  overflow: auto;
+  height: 100%;
+}
+.wrapper {
+  width: 100%;
+  height: 100%;
+}
+/**弹框样式*/
+.dialogContent {
+  padding: 0 20px 0 0;
+  margin: 10px;
+}
+
+.mt-10 {
+  margin-top: 20px;
+}
+.el-row .el-table {
+  overflow: auto;
+}
+.el-row.el-align-end {
+  justify-content: flex-end;
+}
+.el-table--scrollable-x .el-table__body-wrapper {
+  height: calc(100% - 48px);
+  overflow: auto;
+}
+.pt-16 {
+  padding-top: 16px !important;
+}
+.tableContainer {
+  margin-top: 20px;
+  height: 100%;
+  width: 100%;
+}
+.el-tab-pane,
+.tableContainer {
+  height: 100%;
+  width: 100%;
+}
+.el-dropdown-link {
+  cursor: pointer;
+  color: #409eff;
+}
+.right-content {
+  height: calc(100% - 20px);
+}
+.content-title {
+  padding: 20px 0px 20px 0;
+  font-size: 20px;
+  font-weight: 700;
+}
+.el-tabs__content {
+  height: calc(100% - 69px);
+}
+
+.el-tabs--border-card {
+  height: calc(100% - 30px);
+}
+/*强制表格单元格不换行*/
+.el-table .cell {
+  white-space: nowrap !important;
+}
+.el-table .el-table__cell {
+  padding: 12px 0;
+}
+/*表格表头超长省略*/
+.tableHeader {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 16px;
+}
+.el-breadcrumb__inner a,
+.el-breadcrumb__inner.is-link:hover {
+  cursor: pointer !important;
+  color: #409eff !important;
+}
+.el-breadcrumb {
+  margin: 20px 0 10px 0;
+  font-size: 16px;
+  line-height: 1;
+}
+.text-overhidden {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  width: 250px;
+}
+.mr20 {
+  margin-right: 30px;
+}
+.mb10 {
+  margin-bottom: 20px;
+}
+.mr80 {
+  margin-right: 80px;
+}
+.mt20 {
+  margin-top: 20px;
+}
+.ml20 {
+  margin-left: 20px;
+}
+.el-card__header {
+  border-bottom: none;
+}
+.card-header {
+  margin-left: 10px;
+  width: 66px;
+  height: 16px;
+  opacity: 1;
+  font-family: MicrosoftYaHei;
+  font-size: 16px;
+  color: #333333;
+  text-align: left;
+  font-weight: bold;
+}
+.el-form-item__label {
+  color: rgb(177, 174, 174);
+}
+.el-grow-item {
+  flex-grow: 1;
+}
+.breadcrumb {
+  display: flex;
+  justify-content: flex-start;
+  height: 48px;
+  opacity: 1;
+  background-color: #ffffff;
+  border-radius: 0px 0px 0px 6px;
+}
+.table-content {
+  margin: 20px;
+  background-color: #ffffff;
+  opacity: 1;
+  height: 950px;
+}
+.search {
+  float: right;
+  margin: 20px 20px 0 0;
+}
+.zekun-table {
+  height: calc(100% - 105px);
+  margin: 0 20px 20px 20px;
+}
+.icon-logo {
+  width: 42px;
+  height: 40px;
+  margin-right: 13px;
+}
+.header {
+  display: flex;
+  justify-content: space-between;
+  opacity: 1;
+  background-color: #ffffff;
+  height: 60px;
+  border-bottom: 1px solid #e3e3e3;
+}
+.confirmContent {
+  font-family: MicrosoftYaHei;
+  font-size: 16px;
+  color: #999990;
+  line-height: 24px;
+  padding: 0 40px;
+}
+.confirmContent > span {
+  display: block;
+  margin-bottom: 14px;
+}
+.el-textarea__inner {
+  font-family: Helvetica;
+}
+.el-tooltip__popper {
+  max-width: 80%;
+}
+
+.textareaNum {
+  top: 100%;
+  right: 0;
+  position: absolute;
+  white-space: nowrap;
+}
+:root {
+  --el-menu-level-padding: 24px;
+}
+ol,
+ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+li {
+  list-style-type: none;
+}

@@ -1,0 +1,14 @@
+cipherConfig:
+  preferredAlg: "AES/GCM/PKCS5Padding"
+  preferredKeyId: 
+  keys:
+    - id: 
+      rootFactory: 
+      workKeyCipher: 
+hashConfig:
+  preferredAlg: "PBKDF2WithHmacSHA256"
+  preferredIterCount: 10000
+  preferredLength: 256
+
+algorithm:
+  rsaPssSignatrue: "SHA256WithRSA/PSS"

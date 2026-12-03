@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.zekun.server.mapper.QrCodeMapper">
+    <insert id="insertQrCode" parameterType="com.zekun.server.bean.qrcode.QrCodeBean">
+        insert into t_qr_code
+        (id, label, mapp_id, qr_code_type, version, mapp_version_id, launch_page, launch_params, expire_time, create_time)
+        values (
+            #{qrCodeBean.id},
+            #{qrCodeBean.label},
+            #{qrCodeBean.mappId},
+            #{qrCodeBean.qrCodeType},
+            #{qrCodeBean.version},
+            #{qrCodeBean.mappVersionId},
+            #{qrCodeBean.launchPage},
+            #{qrCodeBean.launchParams},
+            #{qrCodeBean.expireTime},
+            #{qrCodeBean.createTime})
+    </insert>
+
+    <delete id="deleteQrCodeById">
+        delete from t_qr_code
+        where id = #{id}
+    </delete>
+
+    <select id="queryQrCodeByParams" resultType="com.zekun.server.bean.qrcode.QrCodeBean">
+        select *
+        from t_qr_code
+        where 1 = 1
+        <if test="qrCodeQuery.mappId != null and qrCodeQuery.mappId != ''">
+            and mapp_id = #{qrCodeQuery.mappId}
+        </if>
+        <if test="qrCodeQuery.version != null and qrCodeQuery.version != ''">
+            and version = #{qrCodeQuery.version}
+        </if>
+        <if test="qrCodeQuery.launchPage == null or qrCodeQuery.launchPage == ''">
+            and launch_page IS NULL
+        </if>
+        <if test="qrCodeQuery.launchPage != null and qrCodeQuery.launchPage != ''">
+            and launch_page = #{qrCodeQuery.launchPage}
+        </if>
+        <if test="qrCodeQuery.launchParams == null or qrCodeQuery.launchParams == ''">
+            and launch_params IS NULL
+        </if>
+        <if test="qrCodeQuery.launchParams != null and qrCodeQuery.launchParams != ''">
+            and launch_params = #{qrCodeQuery.launchParams}
+        </if>
+    </select>
+
+    <select id="queryQrCodeByMappIdAndLabel" resultType="com.zekun.server.bean.qrcode.QrCodeBean"
+           >
+        select *
+        from t_qr_code
+        where 1 = 1
+        <if test="mappId != null and mappId != ''">
+            and mapp_id = #{mappId}
+        </if>
+        <if test="label != null and label != ''">
+            and label like '%' #{label} '%'
+        </if>
+        order by create_time desc
+    </select>
+
+    <select id="queryQrCodeById" resultType="com.zekun.server.bean.qrcode.QrCodeBean">
+        select *
+        from t_qr_code
+        where id = #{id}
+    </select>
+
+    <update id="updateQrCode" parameterType="com.zekun.server.bean.qrcode.QrCodeBean">
+        update t_qr_code
+        set label = #{qrCodeBean.label},
+            qr_code_type = #{qrCodeBean.qrCodeType},
+            launch_page = #{qrCodeBean.launchPage},
+            launch_params =#{qrCodeBean.launchParams},
+            expire_time = #{qrCodeBean.expireTime},
+            modify_time = #{qrCodeBean.modifyTime}
+        where id = #{qrCodeBean.id}
+    </update>
+
+    <delete id="deleteQrCodeByMappId">
+        delete from t_qr_code
+        where mapp_id = #{mappId}
+    </delete>
+</mapper>

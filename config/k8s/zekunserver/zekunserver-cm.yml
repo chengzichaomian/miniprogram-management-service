@@ -1,0 +1,105 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: zekunservercm
+  namespace: zekun
+data:
+  .zekun.yml: |-
+    cipherConfig:
+      preferredAlg: "AES/GCM/PKCS5Padding"
+      preferredKeyId:
+      keys:
+        - id:
+          rootFactory:
+          workKeyCipher:
+    hashConfig:
+      preferredAlg: "PBKDF2WithHmacSHA256"
+      preferredIterCount: 10000
+      preferredLength: 256
+    algorithm:
+      rsaPssSignatrue: "SHA256WithRSA/PSS"
+  application.yml: |-
+    server:
+      port: 9000
+      max-http-header-size: 16KB
+    rest-client:
+      keyStore: "config/certs/keyStore.p12"
+      keyStorePassword:
+      trustStore: "config/certs/trustStore.jks"
+      trustStorePassword:
+      verifyHostname: true
+      connectTimeoutInSeconds: 10
+      readTimeoutInSeconds: 10
+      requestTimeoutInSeconds: 10
+      maxConnections: 10
+      maxConnectionsPerRoute: 10
+    spring:
+      datasource:
+        url: jdbc:mariadb://${db_ip}:${db_port}/${db_name}?allowMultiQueries=true&useUnicode=true&characterEncoding=utf8&trustServerCertificate=false&disableSslHostnameVerification=true&useSSL=false&requireSSL=true
+        driver-class-name: org.mariadb.jdbc.Driver
+        username: ${db_username}
+        password: ${db_password}
+        type: com.zaxxer.hikari.HikariDataSource
+    zekun:
+      redis:
+        host:
+        port:
+        password:
+        replica:
+          nodes:
+        sentinel:
+          masterId:
+        cluster:
+          nodes:
+      # 平台部署模式：OC 表示在线云、OP 表示私有化部署
+  deployment:
+        mode: OC
+        server: ""
+        miniprogram: ""
+      etcd:
+        clusterIdentity:
+        clusterEndpoints:
+        clusterUser:
+        clusterPassword:
+      audit:
+        maxResourceQuantity: 10
+      package:
+        maxQuantity: 20
+      periodReportTime: 5
+      maxLogTimeSpan: 3600000
+      maxLogCacheCount: 10
+      trialExpires: 600
+      device:
+        enableDeviceLicense: true
+        deviceExpires: 31536000
+        deviceDeleteInterval: "0 0 0 * * ?"
+      jwt:
+        secret: ""
+      integrator: "zekun"
+      loginUrl: ""
+      adminMode: "central"
+      upload:
+        signature: true
+        checkMode: true
+        subFileTypes: "html,js,json,css,png,jpg,zip,gif,ttf,woff,eot,svg,ico,txt,mp3,ogg,plist,wav,md,gz,mp4,ico,webmanifest,txt,xml,md,map,fetch"
+        storage:
+          # 存储策略：当前工程只提供 MinIO（S3 兼容）实现
+          mode: minio
+          domain:
+          expirationTime: 60
+          uploadUrlExpires: 60
+          minio:
+            endpoint:
+            ak: ""
+            sk: ""
+            bucketName:
+      logging:
+        path: "./logs"
+        level: INFO
+  zekun.config.properties: |-
+    zekun.pkg.max_size=104857600
+    zekun.pkg.file.max_number=1024
+    zekun.single.pkg.max_size=2097152
+    zekun.total.pkg.max_size=20971520
+    zekun.upload.zip.max.size=36214400
+    zekun.upload.file.type.customization=png:89504e47;jpg:ffd8ff

@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+  ~ Copyright (c) Zekun 2022-2024. All rights reserved.
+  -->
+
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.zekun.server.mapper.AppManagementMapper">
+    <select id="queryAppList" resultType="com.zekun.server.bean.MiniAppInfo">
+        select
+        mapp_id,
+        tenant_id,
+        mapp_name,
+        mapp_desc,
+        mapp_storage_id,
+        status,
+        release_status,
+        create_time,
+        modify_time,
+        owner_account_id,
+        suspend_service,
+        suspend_service_date,
+        mapp_average_ratings
+        from t_miniapp t
+        where 1 = 1
+        <if test="mappIdList != null and mappIdList.size() > 0">
+            and t.mapp_id in
+            <foreach item="item" collection="mappIdList" open="(" close=")" separator=",">
+                #{item}
+            </foreach>
+        </if>
+        <if test="list != null and list.size() > 0">
+            and t.status in
+            <foreach item="item" collection="list" open="(" close=")" separator=",">
+                #{item}
+            </foreach>
+        </if>
+        <if test="request.mappName != null and request.mappName != ''">
+            and lower(t.mapp_name) like lower('%' #{request.mappName} '%')
+        </if>
+        <if test="request.accountId != null and request.accountId != ''">
+            and t.owner_account_id like '%' #{request.accountId} '%'
+        </if>
+        <if test="request.searchValue != null and request.searchValue != ''">
+            and (t.mapp_id like '%' #{request.searchValue} '%'
+            or lower(t.mapp_name) like lower('%' #{request.searchValue} '%'))
+        </if>
+        <if test="tenantId != null">
+            and t.tenant_id = #{tenantId}
+        </if>
+        order by create_time desc
+    </select>
+
+    <select id="queryAppVersions" resultType="com.zekun.server.bean.versionmanagement.VersionInfo">
+        select * from t_miniapp_version t
+        where
+        t.mapp_id = #{mappId}
+        <if test="tenantId != null">
+            and t.tenant_id = #{tenantId}
+        </if>
+        order by t.create_time desc
+    </select>
+
+    <select id="queryAppMembers" resultType="com.zekun.server.bean.AppMemberExtendInfo">
+        select
+        ta.user_name as memberAccountName,
+        ta.tenant_name,
+        tm.*
+        from
+        t_miniapp_member tm left join t_account ta
+        on tm.member_account_id = ta.account_id
+        where
+        tm.mapp_id = #{mappId}
+        <if test="tenantId != null">
+            and tm.tenant_id = #{tenantId}
+        </if>
+    </select>
+
+    <select id="queryMappIdsOnAllHostApps" resultType="java.lang.String">
+        select distinct tmh.mapp_id
+        from t_miniapp_host tmh
+        left join t_host_app tha
+        on tha.host_app_id = tmh.host_app_id
+        where 1 = 1
+        <if test="tenantId != null and tenantId !=''">
+            and tha.tenant_id = #{tenantId}
+        </if>
+        <if test="siteId != null and siteId !=''">
+            and tha.site_id = #{siteId}
+        </if>
+    </select>
+
+    <select id="getCountByVersionStatus" resultType="java.lang.Integer">
+        select count(*)
+        from t_miniapp_version
+        where mapp_id = #{mappId}
+          and version_status in ('AUDIT', 'TRIAL', 'TEST')
+    </select>
+</mapper>

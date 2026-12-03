@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Secret
+metadata:
+  name: zekunapptrust
+  namespace: zekun
+type: Opaque
+data:
+  keyStore.p12: |-
+    ${keyStore.p12 base64 编码}
+  trustStore.jks: |-
+    ${trustStore.jks base64 编码}
+  redis.st.properties: |-
+    ${redis.st.properties base64 编码}
+  redis.wk.properties: |-
+    ${redis.wk.properties base64 编码}

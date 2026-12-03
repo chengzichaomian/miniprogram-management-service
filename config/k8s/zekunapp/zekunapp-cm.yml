@@ -1,0 +1,72 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: zekunappcm
+  namespace: zekun
+data:
+  .zekun.yml: |-
+    cipherConfig:
+      preferredAlg: "AES/GCM/PKCS5Padding"
+      preferredKeyId:
+      keys:
+        - id:
+          rootFactory:
+          workKeyCipher:
+    hashConfig:
+      preferredAlg: "PBKDF2WithHmacSHA256"
+      preferredIterCount: 10000
+      preferredLength: 256
+    algorithm:
+      rsaPssSignatrue: "SHA256WithRSA/PSS"
+  application.yml: |-
+    server:
+      port: 8000
+      max-http-header-size: 16KB
+    rest-client:
+      keyStore: "config/certs/keyStore.p12"
+      keyStorePassword:
+      trustStore: "config/certs/trustStore.jks"
+      trustStorePassword:
+      verifyHostname: true
+      connectTimeoutInSeconds: 10
+      readTimeoutInSeconds: 10
+      requestTimeoutInSeconds: 10
+      maxConnections: 10
+      maxConnectionsPerRoute: 10
+    zekun:
+      redis:
+        host:
+        port:
+        password:
+        replica:
+          nodes:
+        sentinel:
+          masterId:
+        cluster:
+          nodes:
+      # 平台部署模式：OC 表示在线云、OP 表示私有化部署
+  deployment:
+        mode: OC
+      etcd:
+        clusterIdentity:
+        clusterEndpoints:
+        clusterUser:
+        clusterPassword:
+      jwt:
+        secret: ""
+      trialExpires: 600
+      service:
+        zekunServiceName: "xxx.xxx.xxx.xxx(安装机器ip):端口"
+      csrf:
+        obtainServer: "xxx.xxx.xxx.xxx(CSRF服务ip):端口"
+        validateServer: "xxx.xxx.xxx.xxx(CSRF服务ip):端口"
+      logging:
+        path: "./logs"
+        level: INFO
+  zekun.config.properties: |-
+    zekun.pkg.max_size=104857600
+    zekun.pkg.file.max_number=1024
+    zekun.single.pkg.max_size=2097152
+    zekun.total.pkg.max_size=20971520
+    zekun.upload.zip.max.size=36214400
+    zekun.upload.file.type.customization=png:89504e47;jpg:ffd8ff

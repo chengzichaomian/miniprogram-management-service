@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+  ~ Copyright (c) Zekun 2022-2024. All rights reserved.
+  -->
+
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.zekun.server.mapper.SiteMapper">
+
+    <select id="getSiteCount" resultType="java.lang.Integer">
+        select count(*) from t_site_tenant
+        where site_id = #{siteId}
+        <if test="tenantId != null">
+            and tenant_id = #{tenantId}
+        </if>
+    </select>
+
+    <insert id="createSite" parameterType="com.zekun.server.bean.site.SiteInfo">
+        insert into t_site_tenant
+        (id, site_id, tenant_id, status, status_time, create_time)
+        values (#{siteInfoId},
+                #{siteId},
+                #{tenantId},
+                #{status},
+                #{statusTime},
+                #{createTime})
+    </insert>
+
+    <delete id="deleteSite" parameterType="java.lang.String">
+        delete from t_site_tenant
+        where site_id = #{siteId}
+          and tenant_id = #{tenantId}
+    </delete>
+
+    <select id="getSiteJoinCount" resultType="java.lang.Integer">
+        select count(*) from t_site_join
+        where site_id = #{siteId}
+        <if test="tenantId != null and tenantId != ''">
+            and tenant_id = #{tenantId}
+        </if>
+    </select>
+
+    <insert id="joinSite" parameterType="com.zekun.server.bean.site.SiteJoinInfo">
+        insert into t_site_join
+        (id, site_id, tenant_id, status, status_time, create_time)
+        values (#{siteJoinInfoId},
+                #{siteId},
+                #{tenantId},
+                #{status},
+                #{statusTime},
+                #{createTime})
+    </insert>
+
+    <delete id="quitSite" parameterType="java.lang.String">
+        delete from t_site_join
+        where site_id = #{siteId}
+          and tenant_id = #{tenantId}
+    </delete>
+
+    <select id="getSiteJoin" resultType="com.zekun.server.bean.site.SiteJoinInfo">
+        select * from t_site_join
+        where site_id = #{siteId}
+          and tenant_id = #{tenantId}
+    </select>
+
+    <update id="updateJoinStatus" parameterType="com.zekun.server.bean.site.SiteJoinInfo">
+        update t_site_join
+            set status = #{status},
+                status_time = #{statusTime}
+        where site_id = #{siteId}
+          and tenant_id = #{tenantId}
+    </update>
+
+</mapper>

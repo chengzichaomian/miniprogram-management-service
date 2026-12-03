@@ -1,0 +1,90 @@
+server:
+  port: 9000
+  max-http-header-size: 16KB
+rest-client:
+  # 客户端证书文件
+  keyStore: "config/certs/zekun_client.p12"
+  # 客户端证书文件的密码
+  keyStorePassword:
+  # 服务端信任证书文件
+  trustStore: "config/certs/trustStore.jks"
+  # 信任证书文件的密码
+  trustStorePassword:
+  # 是否校验证书的主机名，true 表示校验，false 表示不校验
+  verifyHostname: true
+  # 连接超时时间，单位为秒
+  connectTimeoutInSeconds: 10
+  # 读取超时时间，单位为秒
+  readTimeoutInSeconds: 10
+  # 请求超时时间，单位为秒
+  requestTimeoutInSeconds: 10
+  # 连接池的最大数目
+  maxConnections: 10
+  # 单个路由的最大连接数
+  maxConnectionsPerRoute: 10
+spring:
+  datasource:
+    url: jdbc:mariadb://localhost:3306/${db_name}?allowMultiQueries=true&useUnicode=true&characterEncoding=utf8&trustServerCertificate=false&disableSslHostnameVerification=true&useSSL=false&requireSSL=true
+    driver-class-name: org.mariadb.jdbc.Driver
+    username:
+    password: ""
+    type: com.zaxxer.hikari.HikariDataSource # 数据源连接池类型：HikariDataSource
+zekun:
+  redis:
+    host:
+    port:
+    password:
+    replica:
+      nodes:
+    sentinel:
+      masterId:
+    cluster:
+      nodes:
+  # 平台部署模式：OC 表示在线云、OP 表示私有化部署
+  deployment:
+    mode: OC
+    server: ""
+    miniprogram: ""
+  etcd:
+    clusterIdentity:
+    clusterEndpoints:
+    clusterUser:
+    clusterPassword:
+  audit:
+    maxResourceQuantity: 10
+  package:
+    maxQuantity: 20
+  periodReportTime: 5
+  maxLogTimeSpan: 3600000
+  maxLogCacheCount: 10
+  trialExpires: 600
+  device:
+    enableDeviceLicense: true
+    deviceExpires: 31536000
+    deviceDeleteInterval: "0 0 0 * * ?"
+  jwt:
+    secret: ""
+  csrf:
+    enabled: true
+  integrator: "zekun"
+  loginUrl: ""
+  adminMode: "central"
+  upload:
+    signature: true
+    checkMode: true
+    subFileTypes: "html,js,json,css,png,jpg,zip,gif,ttf,woff,eot,svg,ico,txt,mp3,ogg,plist,wav,md,gz,mp4,ico,webmanifest,txt,xml,md,map,fetch"
+    storage:
+      mode: "minio"
+      domain:
+      expirationTime: 60
+      uploadUrlExpires: 60
+      minio:
+        endpoint:
+        ak: ""
+        sk: ""
+        bucketName:
+        urlExpireTime: 86400
+        needDownloadRestrict: false
+  logging:
+    path: "./logs"
+    level: INFO

@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+  ~ Copyright (c) Zekun 2022-2024. All rights reserved.
+  -->
+
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.zekun.server.mapper.DeviceManagementMapper">
+    <select id="queryDeviceList" resultType="com.zekun.server.bean.device.TenantDeviceInfo">
+        select tenant_id, device_id, platform
+        from t_device
+        where tenant_id = #{tenantId}
+        <if test="deviceId != null and deviceId != ''">
+            and device_id = #{deviceId}
+        </if>
+        <if test="platform != null and platform != ''">
+            and platform = #{platform}
+        </if>
+    </select>
+
+    <select id="queryDeviceInfoByMappId" resultType="com.zekun.server.bean.device.MappDeviceInfo">
+        select *
+        from t_device
+        where mapp_id = #{mappId}
+          and device_id = #{deviceId}
+          and platform = #{platform}
+    </select>
+
+    <update id="updateDeviceLastTime">
+        update t_device
+        set last_time = now()
+        where id = #{id}
+    </update>
+
+    <insert id="insertDeviceInfo" parameterType="com.zekun.server.bean.device.MappDeviceInfo">
+        insert into t_device
+            (id, tenant_id, mapp_id, device_id, platform, last_time)
+        values (#{id},
+                #{tenantId},
+                #{mappId},
+                #{deviceId},
+                #{platform},
+                now())
+    </insert>
+
+    <delete id="deleteExpiredDeviceInfo">
+        delete
+        from t_device
+        where timestampdiff(second, last_time, NOW()) > #{deviceExpires}
+    </delete>
+</mapper>

@@ -1,0 +1,38 @@
+# ---- Java / Maven ----
+target/
+*.class
+*.jar
+*.war
+*.ear
+!.mvn/wrapper/maven-wrapper.jar
+dependency-reduced-pom.xml
+
+# ---- 前端依赖与构建产物 ----
+node_modules/
+dist/
+.npm
+.npmrc.local
+*.log
+npm-debug.log*
+
+# ---- 本地审计脚本（重构期临时工具，不入库）----
+.audit_*.py
+
+# ---- 系统与 IDE ----
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+.classpath
+.project
+.settings/
+
+# ---- 本地环境与备份 ----
+*-backup-*/
+*.bak
+*~
+.env
+local.properties

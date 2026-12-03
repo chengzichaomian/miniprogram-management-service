@@ -1,0 +1,332 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+  ~ Copyright (c) Zekun 2022-2024. All rights reserved.
+  -->
+
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.zekun.server.mapper.AppCenterMapper">
+    <resultMap id="hostAppBundleInfo" type="com.zekun.server.bean.hostapp.HostAppInfoWithoutBundle">
+        <id property="mappId" column="mapp_id"></id>
+        <id property="hostAppId" column="host_app_id"></id>
+        <result property="tenantId" column="tenant_id"></result>
+        <result property="hostAppName" column="host_app_name"></result>
+        <result property="enterpriseName" column="enterprise_name"></result>
+        <result property="status" column="status"></result>
+        <result property="statusTime" column="status_time"></result>
+        <result property="createTime" column="create_time"></result>
+        <result property="modifyTime" column="modify_time"></result>
+        <result property="hostAppDesc" column="host_app_desc"></result>
+        <result property="hostAppType" column="host_app_type"></result>
+        <association property="storageInfo" javaType="com.zekun.server.service.storage.StorageInfo">
+            <id property="mappStorageId" column="mappStorageId"></id>
+            <result property="mappObjectKey" column="mappObjectKey"></result>
+            <result property="bucketName" column="bucketName"></result>
+            <result property="objectUrl" column="objectUrl"></result>
+            <result property="createTime" column="createTime"></result>
+        </association>
+    </resultMap>
+    <select id="queryAppList" resultMap="com.zekun.server.mapper.AppDao.miniAppInfoAndStorageInfo"
+           >
+        select
+        ap.*,
+        st.mapp_storage_id as mappStorageId,
+        st.mapp_object_key as mappObjectKey,
+        st.bucket_name as bucketName,
+        st.object_url as objectUrl,
+        st.create_time as createTime
+        from t_miniapp ap
+        left join t_miniapp_storage_info st
+        on ap.mapp_storage_id = st.mapp_storage_id
+        <where>
+            <if test="mappIds != null and mappIds.size() > 0">
+                ap.mapp_id in
+                <foreach item="item" collection="mappIds" open="(" close=")" separator=",">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="requestParam != null and requestParam.mappName != null and requestParam.mappName != ''">
+                and lower(ap.mapp_name) like lower('%' #{requestParam.mappName} '%')
+            </if>
+        </where>
+        order by ap.create_time desc
+    </select>
+
+    <select id="queryAppListByMappIds"
+            resultMap="com.zekun.server.mapper.AppDao.miniAppInfoAndStorageInfo">
+        select
+        ap.*,
+        st.mapp_storage_id as mappStorageId,
+        st.mapp_object_key as mappObjectKey,
+        st.bucket_name as bucketName,
+        st.object_url as objectUrl,
+        st.create_time as createTime
+        from t_miniapp ap
+        left join t_miniapp_storage_info st
+        on ap.mapp_storage_id = st.mapp_storage_id
+        where 1 = 1
+        <if test="mappIds != null and mappIds.size() > 0">
+            and ap.mapp_id in
+            <foreach item="item" collection="mappIds" open="(" close=")" separator=",">
+                #{item}
+            </foreach>
+        </if>
+        order by ap.create_time desc
+    </select>
+
+    <select id="queryAppIdsByTenantId" resultType="String">
+        select mapp_id
+        from t_miniapp
+        where tenant_id = #{tenantId}
+    </select>
+    <select id="queryAppIdsByTenantIdAndOwnerId" resultType="String">
+        select mapp_id
+        from t_miniapp
+        where tenant_id = #{tenantId}
+          and owner_account_id = #{accountId}
+    </select>
+    <select id="queryAppIds" resultType="String">
+        select mapp_id
+        from t_miniapp_member
+        where member_account_id = #{accountId}
+          and tenant_id = #{tenantId}
+          and status = 'NORMAL'
+          and (member_role = 'DEV' or member_role = 'OWNER')
+    </select>
+    <delete id="deleteApp" parameterType="java.lang.String">
+        delete
+        from t_miniapp
+        where mapp_id = #{mappId}
+          and tenant_id = #{tenantId}
+    </delete>
+
+    <delete id="deleteAppByMappIds" parameterType="java.lang.String">
+        delete
+        from t_miniapp
+        where tenant_id = #{tenantId}
+        <if test="mappIdList != null and mappIdList.size() > 0">
+            and mapp_id in
+            <foreach item="item" collection="mappIdList" open="(" close=")" separator=",">
+                #{item}
+            </foreach>
+        </if>
+    </delete>
+
+    <delete id="deleteAppMembersByMappIds" parameterType="java.lang.String">
+        delete
+        from t_miniapp_member
+        where tenant_id = #{tenantId}
+        <if test="mappIdList != null and mappIdList.size() > 0">
+            and mapp_id in
+            <foreach item="item" collection="mappIdList" open="(" close=")" separator=",">
+                #{item}
+            </foreach>
+        </if>
+    </delete>
+
+    <delete id="deleteAppMembers" parameterType="java.lang.String">
+        delete
+        from t_miniapp_member
+        where mapp_id = #{mappId}
+          and tenant_id = #{tenantId}
+    </delete>
+    <delete id="deleteAppHost" parameterType="java.lang.String">
+        delete
+        from t_miniapp_host
+        where mapp_id = #{mappId}
+          and tenant_id = #{tenantId}
+    </delete>
+
+    <delete id="deleteAppHostByMappIds" parameterType="java.lang.String">
+        delete
+        from t_miniapp_host
+        where tenant_id = #{tenantId}
+        <if test="mappIdList != null and mappIdList.size() > 0">
+            and mapp_id in
+            <foreach item="item" collection="mappIdList" open="(" close=")" separator=",">
+                #{item}
+            </foreach>
+        </if>
+    </delete>
+
+    <delete id="deleteAsMember" parameterType="java.lang.String">
+        delete
+        from t_miniapp_member
+        where member_account_id = #{accountId}
+          and tenant_id = #{tenantId}
+          and member_role != 'OWNER'
+    </delete>
+    <delete id="deleteAppPackages" parameterType="java.lang.String">
+        delete
+        from t_miniapp_package
+        where mapp_id = #{mappId}
+          and tenant_id = #{tenantId}
+    </delete>
+    <delete id="deleteAuditResource" parameterType="java.lang.String">
+        delete from t_miniapp_audit_resource
+        where tenant_id = #{tenantId}
+        and mapp_version_id in
+        <foreach item="item" collection="mappVersionIds" open="(" close=")" separator=",">
+            #{item}
+        </foreach>
+    </delete>
+    <delete id="deleteHisAudit" parameterType="java.lang.String">
+        delete from t_his_miniapp_audit_application
+        where tenant_id = #{tenantId}
+        and mapp_version_id in
+        <foreach item="item" collection="mappVersionIds" open="(" close=")" separator=",">
+            #{item}
+        </foreach>
+    </delete>
+    <delete id="deleteAppVersions" parameterType="java.lang.String">
+        delete tv, tc
+        from t_miniapp_version tv
+        left join t_miniapp_version_config tc
+        on tv.mapp_version_id = tc.mapp_version_id
+        where tv.tenant_id = #{tenantId}
+          and tv.mapp_id = #{mappId}
+    </delete>
+    <select id="queryAppWhiteList" resultType="String">
+        select white_list
+        from t_white_list
+        where mapp_id = #{mappId}
+    </select>
+    <delete id="deleteAppWhiteList" parameterType="java.lang.String">
+        delete
+        from t_white_list
+        where mapp_id = #{mappId}
+    </delete>
+
+    <update id="updateAppWhiteList" parameterType="java.lang.String">
+        update t_white_list
+        set white_list = #{whiteList}
+        where mapp_id = #{mappId}
+    </update>
+
+    <insert id="insertAppWhiteList" parameterType="java.lang.String">
+        INSERT INTO t_white_list
+        (mapp_id,
+         white_list)
+        VALUES (#{mappId},
+                #{whiteList})
+    </insert>
+
+    <select id="findHostAppByMappIdList"
+            resultMap="hostAppBundleInfo">
+        select
+        mh.mapp_id,
+        ha.*,
+        st.mapp_storage_id as mappStorageId,
+        st.mapp_object_key as mappObjectKey,
+        st.bucket_name as bucketName,
+        st.object_url as objectUrl,
+        st.create_time as createTime
+        from (t_host_app ha left join t_miniapp_host mh on ha.host_app_id = mh.host_app_id
+        left join t_miniapp_storage_info st on ha.host_app_storage_id = st.mapp_storage_id)
+        where mh.mapp_id in
+        <foreach item="item" collection="mappIdList" open="(" close=")" separator=",">
+            #{item}
+        </foreach>
+    </select>
+
+    <select id="queryHostAppByMappIdListAndTenantId"
+            resultType="com.zekun.server.bean.hostapp.HostAppWithMappId">
+        select
+        mh.mapp_id,
+        ha.host_app_name,
+        ha.status
+        from t_miniapp_host mh left join t_host_app ha
+        on mh.host_app_id = ha.host_app_id
+        where ha.tenant_id = #{tenantId}
+        and mh.mapp_id in
+        <foreach item="item" collection="mappIdList" open="(" close=")" separator=",">
+            #{item}
+        </foreach>
+        order by mh.mapp_id desc
+    </select>
+
+    <select id="filterByThirdPartyId" resultType="String">
+        select
+        tmh.mapp_id
+        from (t_miniapp_host tmh left join t_host_bundle thb
+        on tmh.host_app_id = thb.host_app_id
+        left join t_miniapp ap on tmh.mapp_id = ap.mapp_id)
+        where thb.third_party_id = #{thirdPartyId}
+        <if test="mappIdList != null and mappIdList.size() > 0">
+            and tmh.mapp_id in
+            <foreach item="item" collection="mappIdList" open="(" close=")" separator=",">
+                #{item}
+            </foreach>
+        </if>
+        order by ap.create_time desc
+    </select>
+
+    <select id="querySiteInfoBySiteId" resultType="com.zekun.server.bean.site.SiteInfo">
+        select *
+        from t_site_tenant
+        where site_id =
+              #{siteId}
+    </select>
+
+    <select id="queryMiniAppListByHostAppList" resultMap="com.zekun.server.mapper.AppDao.miniAppInfoAndStorageInfo">
+        select tm.*,
+        st.mapp_storage_id as mappStorageId,
+        st.mapp_object_key as mappObjectKey,
+        st.bucket_name as bucketName,
+        st.object_url as objectUrl,
+        st.create_time as createTime
+        from t_miniapp_host tmh left join t_miniapp tm
+        on tmh.mapp_id = tm.mapp_id
+        left join t_miniapp_storage_info st
+        on tm.mapp_storage_id = st.mapp_storage_id
+        where tmh.host_app_id in
+        <if test="hostAppIdList != null and hostAppIdList.size() > 0">
+            <foreach item="item" collection="hostAppIdList" open="(" close=")" separator=",">
+                #{item}
+            </foreach>
+        </if>
+        order by tm.create_time desc
+    </select>
+
+    <select id="queryMappsByHostAppIdsAndStatus" resultType="com.zekun.server.bean.MiniAppInfo">
+        select tm.*
+        from (
+        (t_miniapp tm left join t_miniapp_host tmh
+        on tm.mapp_id = tmh.mapp_id
+        ) left join t_miniapp_version version
+        on tm.mapp_id = version.mapp_id
+        )
+        where version.version_status in ('RELEASE', 'OFFLINE')
+        <if test="hostAppIdList != null and hostAppIdList.size() > 0">
+            and tmh.host_app_id in
+            <foreach item="item" collection="hostAppIdList" open="(" close=")" separator=",">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+
+    <select id="findHostAndMappNameByMappId" resultType="com.zekun.server.bean.hostapp.HostAppWithMappName">
+        select tmh.host_app_id, tm.mapp_name
+        from t_miniapp tm left join t_miniapp_host tmh
+        on tm.mapp_id = tmh.mapp_id
+        where tm.mapp_id = #{mappId}
+    </select>
+
+    <select id="findHostAppByHostAppId" resultMap="hostAppBundleInfo">
+        select
+        ha.host_app_id,
+        st.mapp_storage_id as mappStorageId,
+        st.mapp_object_key as mappObjectKey,
+        st.bucket_name as bucketName,
+        st.object_url as objectUrl,
+        st.create_time as createTime
+        from t_host_app ha left join t_miniapp_storage_info st on ha.host_app_storage_id = st.mapp_storage_id
+        where ha.host_app_id = #{hostAppId}
+          and ha.tenant_id = #{tenantId}
+    </select>
+
+    <select id="findMappNameByMappId" resultType="String">
+        select mapp_name
+        from t_miniapp
+        where mapp_id = #{mappId}
+    </select>
+</mapper>

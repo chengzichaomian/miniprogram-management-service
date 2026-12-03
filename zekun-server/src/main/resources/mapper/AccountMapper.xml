@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.zekun.server.mapper.AccountDao">
+    <select id="queryAccount" resultType="com.zekun.server.bean.account.Account">
+        select * from t_account where tenant_id = #{tenantId} and user_id = #{userId}
+    </select>
+
+    <select id="queryAccountByTenantId" resultType="java.lang.String">
+        select account_id from t_account where tenant_id = #{tenantId}
+    </select>
+
+    <select id="queryAccountByAccountId" resultType="com.zekun.server.bean.account.Account">
+        select * from t_account where account_id = #{accountId}
+    </select>
+
+    <select id="queryAccountList" resultType="com.zekun.server.bean.account.Account">
+        select
+        user_name,
+        account_id,
+        email,
+        account_class,
+        status,
+        create_time,
+        modify_time,
+        phone_number
+        from t_account t
+        where
+        account_type=#{accountType}
+        <if test="request.userName != null and request.userName != ''">
+            and t.user_name like '%' #{request.userName} '%'
+        </if>
+        <if test="request.accountId != null and request.accountId != ''">
+            and t.account_id like '%' #{request.accountId} '%'
+        </if>
+        <if test="request.email != null and request.email != ''">
+            and t.email like '%' #{request.email} '%'
+        </if>
+        <if test="tenantId != null">
+            and t.tenant_id = #{tenantId}
+        </if>
+        <if test="request.searchValue != null and request.searchValue != ''">
+            and (t.account_id like '%' #{request.searchValue} '%'
+            or t.user_name like '%' #{request.searchValue} '%'
+            or t.email like '%' #{request.searchValue} '%')
+        </if>
+        order by create_time desc
+    </select>
+
+    <insert id="insertAccount" parameterType="com.zekun.server.bean.account.Account">
+        insert into t_account
+        (account_id, tenant_id, tenant_name, user_id, user_name, account_type, account_class, status, status_time, create_time, modify_time, email, phone_number)
+        values (
+          #{accountId},
+          #{tenantId},
+          #{tenantName},
+          #{userId},
+          #{userName},
+          #{accountType},
+          #{accountClass},
+          #{status},
+          #{statusTime},
+          #{createTime},
+          #{modifyTime},
+          #{email},
+          #{phoneNumber}
+        )
+    </insert>
+
+    <update id="updateAccount" parameterType="com.zekun.server.bean.account.Account">
+        update t_account
+        set tenant_name=#{tenantName},
+            user_name=#{userName},
+            email=#{email},
+            status=#{status},
+            phone_number=#{phoneNumber},
+            modify_time=#{modifyTime}
+        where tenant_id=#{tenantId} and user_id=#{userId}
+    </update>
+
+    <select id="queryAccountByIds" resultType="com.zekun.server.bean.account.Account">
+        select
+        account_id,
+        user_name
+        from t_account
+        <where>
+            <if test="ids != null and ids.size() > 0">
+                account_id in
+                <foreach item="item" collection="ids" open="(" close=")" separator=",">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+    </select>
+
+    <delete id="deleteAccount" parameterType="java.lang.String">
+        delete from t_account
+        where account_id = #{accountId}
+          and tenant_id = #{tenantId}
+    </delete>
+    <select id="countAdmins" resultType="java.lang.Integer">
+        select count(account_id) from t_account where account_type = 'ADMIN'
+    </select>
+
+    <select id="queryAdminByTenantId" resultType="com.zekun.server.bean.account.Account">
+        select * from t_account
+        where tenant_id = #{tenantId}
+        and account_type = 'ADMIN'
+    </select>
+
+    <select id="queryAdmin" resultType="com.zekun.server.bean.account.Account">
+        select * from t_account
+        where account_type = 'ADMIN'
+    </select>
+
+</mapper>
